@@ -14,7 +14,7 @@ P = {
     "CLK_INPUT": (7.20, 91.90), "SHIFT_INPUT": (94.45, 91.30),
     "CV_OUTPUT": (20.0, 99.70), "EOSG_OUTPUT": (50.85, 99.50),
     "SHIFT_PARAM": (79.90, 103.90),
-    "PLAY_INPUT": (7.05, 114.0), "REC_INPUT": (20.30, 113.60),
+    "PLAY_INPUT": (7.05, 114.0), "REC_INPUT": (20.85, 113.60),
     "REC_PARAM": (35.27, 114.05), "SPLICE_PARAM": (51.30, 114.40),
     "SPLICE_INPUT": (66.30, 113.60),
 }
@@ -23,7 +23,7 @@ SMALL = ("SOS_PARAM", "GENE_ATT_PARAM", "SLIDE_ATT_PARAM", "VARI_ATT_PARAM")
 
 # anillos impresos (centro, radios)
 RINGS = {
-    "CLK_INPUT": (5.65, 6.6), "SHIFT_INPUT": (5.65, 6.6), "REC_INPUT": (5.15,), "SPLICE_INPUT": (5.6, 6.55),
+    "CLK_INPUT": (5.65, 6.6), "SHIFT_INPUT": (5.65, 6.6), "REC_INPUT": (4.8, 5.65), "SPLICE_INPUT": (5.6, 6.55),
     "SHIFT_PARAM": (4.0,), "SPLICE_PARAM": (4.0,),
 }
 REEL = (35.35, 99.5, 5.0)          # aro blanco; la luz va dentro

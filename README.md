@@ -44,7 +44,7 @@ Right-click the module → **Panel** to switch between the two panels. Cables st
 | SHIFT | Jump to the next splice. |
 | SHIFT + SPLICE | Delete the marker at the end of the current splice (joins it to the next). Hold 3 s: delete all markers. |
 | SHIFT + REC | Delete the audio of the current splice. Hold 3 s: clear the whole reel. In reel mode: move the selected reel to `reels/deleted`. |
-| REC + SHIFT | Auto-level: Ferro listens to the input while you keep REC held (at least 1 s) and picks −3, 0, +6 or +12 dB of input gain. |
+| REC + SHIFT | Auto-level: Ferro listens to the input while you keep REC held (at least 1 s) and picks −3, 0, +6 or +12 dB of input gain; the REC light shows it in blue, green, orange or purple. |
 | SPLICE + REC | Reel mode: ORGANIZE picks a saved reel (or a new empty one). Press again to load it. |
 | REC / SPLICE / SHIFT gates | Same as the buttons. |
 | CLK | Clock. With MORPH low each clock starts a new gene (gene shift); with MORPH above 12:00 it locks gene playback to the clock (time stretch). REC waits for the clock when it is patched. |

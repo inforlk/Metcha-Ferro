@@ -47,7 +47,7 @@ struct MetchaFerro : Module {
 		INPUTS_LEN
 	};
 	enum OutputId { EOSG_OUTPUT, CV_OUTPUT, OUT_L_OUTPUT, OUT_R_OUTPUT, OUTPUTS_LEN };
-	enum LightId { REC_LIGHT, SPLICE_LIGHT, SHIFT_LIGHT, LIGHTS_LEN };
+	enum LightId { REC_LIGHT, REC_LIGHT_G, REC_LIGHT_B, SPLICE_LIGHT, SHIFT_LIGHT, LIGHTS_LEN };
 
 	TapeEngine eng;
 	std::mutex reelMutex;
@@ -64,6 +64,7 @@ struct MetchaFerro : Module {
 	Btn bRec, bSplice, bShift;
 	bool shiftRecArmed = false, shiftSpliceArmed = false;
 	float autoLevelTime = -1.f, autoLevelPeak = 0.f;
+	float autoLevelShow = 0.f;   // tras el auto-nivel, REC muestra el color de la ganancia elegida
 	enum { ARM_NONE, ARM_TLA, ARM_NEW, ARM_STOP };
 	int recArm = ARM_NONE;
 	float shiftFlash = 0.f, blink = 0.f;
@@ -630,6 +631,7 @@ struct MetchaFerro : Module {
 					if (autoLevelPeak * GAINS[i] <= 5.5f) pick = i;
 				inputGain = GAINS[pick];
 				autoLevelTime = -1.f;
+				autoLevelShow = 2.f;
 			}
 		}
 
@@ -646,11 +648,30 @@ struct MetchaFerro : Module {
 		if (blink > 1.f) blink -= 1.f;
 		bool fast = std::fmod(blink, 0.2f) < 0.1f;
 		bool slow = blink < 0.5f;
+		// REC: rojo al grabar; en el auto-nivel el color de la ganancia
+		// (azul -3 dB, verde 0 dB, naranja +6 dB, morado +12 dB)
+		static const float GCOL[4][3] = {{0.f, 0.35f, 1.f}, {0.f, 1.f, 0.f}, {1.f, 0.45f, 0.f}, {0.65f, 0.f, 1.f}};
+		float rgb[3] = {0.f, 0.f, 0.f};
 		float recL = 0.f;
 		if (eng.recMode != TapeEngine::REC_OFF) recL = 1.f;
-		if (recArm != ARM_NONE || autoLevelTime >= 0.f) recL = fast ? 1.f : 0.f;
+		if (recArm != ARM_NONE) recL = fast ? 1.f : 0.f;
 		if (reelMode) recL = slow ? 0.6f : 0.f;
-		lights[REC_LIGHT].setBrightness(recL);
+		rgb[0] = recL;
+		if (autoLevelShow > 0.f) autoLevelShow -= dt;
+		if (autoLevelTime >= 0.f || autoLevelShow > 0.f) {
+			int g = 1;
+			if (autoLevelTime >= 0.f) {   // la ganancia que va eligiendo
+				g = 0;
+				for (int i = 0; i < 4; i++) if (autoLevelPeak * GAINS[i] <= 5.5f) g = i;
+			}
+			else
+				for (int i = 0; i < 4; i++) if (std::fabs(inputGain - GAINS[i]) < 0.01f) g = i;
+			float b = (autoLevelTime >= 0.f) ? (fast ? 1.f : 0.f) : 1.f;
+			for (int c = 0; c < 3; c++) rgb[c] = GCOL[g][c] * b;
+		}
+		lights[REC_LIGHT].setBrightness(rgb[0]);
+		lights[REC_LIGHT_G].setBrightness(rgb[1]);
+		lights[REC_LIGHT_B].setBrightness(rgb[2]);
 		float splL = eng.spliceFlash > 0 ? 1.f : 0.f;
 		if (shiftSpliceArmed || shiftRecArmed) splL = fast ? 1.f : 0.f;
 		lights[SPLICE_LIGHT].setBrightness(splL);
@@ -1042,7 +1063,7 @@ struct MetchaFerroWidget : ModuleWidget {
 		knob(M::VARI_ATT_PARAM, "FerroPhotoKnobSmall", C::VARI_ATT_PARAM, "FerroKnobSmall", L::VARI_ATT_PARAM);
 		knob(M::SLIDE_ATT_PARAM, "FerroPhotoKnobSmall", C::SLIDE_ATT_PARAM, "FerroKnobSmall", L::SLIDE_ATT_PARAM);
 
-		addButton<RedLight>(M::REC_PARAM, M::REC_LIGHT, "FerroPhotoLedButton", C::REC_PARAM, mm2px(Vec(3.6f, 3.6f)), L::REC_PARAM);
+		addButton<RedGreenBlueLight>(M::REC_PARAM, M::REC_LIGHT, "FerroPhotoLedButton", C::REC_PARAM, mm2px(Vec(3.6f, 3.6f)), L::REC_PARAM);
 		addButton<OrangeLight>(M::SPLICE_PARAM, M::SPLICE_LIGHT, "FerroPhotoLedButton", C::SPLICE_PARAM, mm2px(Vec(3.6f, 3.6f)), L::SPLICE_PARAM);
 		addButton<WhiteLight>(M::SHIFT_PARAM, M::SHIFT_LIGHT, "FerroPhotoShiftButton", C::SHIFT_PARAM, mm2px(Vec(4.6f, 4.6f)), L::SHIFT_PARAM);
 

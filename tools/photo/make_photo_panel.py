@@ -126,6 +126,9 @@ def panel(lit=False):
         x, y = P[k]
         for r in rs:
             o.append(f'<circle cx="{x}" cy="{y}" r="{r}" fill="none" stroke="{WHITE}" stroke-width="0.45"/>')
+    # REC: unión del aro doble con la barra de la derecha
+    _x, _y = P["REC_INPUT"]
+    o.append(f'<line x1="{_x + 5.5:.2f}" y1="{_y}" x2="27.7" y2="{_y}" stroke="{WHITE}" stroke-width="0.45"/>')
     for x, y0, y1 in TICKS:
         o.append(f'<line x1="{x}" y1="{y0:.2f}" x2="{x}" y2="{y1:.2f}" stroke="{WHITE}" stroke-width="0.58"/>')
     for x0, y0, x1, y1 in CVBOX.values():

@@ -39,7 +39,7 @@ LAYOUT = {
 for n, x in zip(["SOS", "GENE", "VARI", "SLIDE", "MORPH", "ORGANIZE"], COL):
     LAYOUT[n + "_INPUT"] = ("inBox", x, 94.0)
 for n, x in zip(["REC", "SPLICE", "SHIFT", "CLK", "PLAY"], G5):
-    LAYOUT[n + "_INPUT"] = ("in", x, 108.6)
+    LAYOUT[n + "_INPUT"] = ("in", x, 107.6)
 for n, k, x in zip(["IN_L_INPUT", "IN_R_INPUT", "EOSG_OUTPUT", "CV_OUTPUT", "OUT_L_OUTPUT", "OUT_R_OUTPUT"],
                    ["in", "in", "out", "out", "out", "out"], COL):
     LAYOUT[n] = (k, x, 121.9)
@@ -80,13 +80,13 @@ def build_panel():
         text(lab, jx, 88.3, 3.0)
         out.append(f'<rect x="{jx-4.6:.2f}" y="{jy-4.6:.2f}" width="9.2" height="9.2" rx="0.3" fill="{WHITE}"/>')
     # gates
-    line([(3.0, 100.6), (W - 3.0, 100.6)], 0.3, DIM)
+    line([(3.0, 99.5), (W - 3.0, 99.5)], 0.3, DIM)
     for n in ("REC", "SPLICE", "SHIFT", "CLK", "PLAY"):
         _, jx, jy = LAYOUT[n + "_INPUT"]
-        text(n, jx, 103.2, 3.2)
+        text(n, jx, 102.5, 3.2)
     # audio y salidas
     ox0 = COL[2] - 6.6
-    out.append(f'<rect x="{ox0:.2f}" y="112.5" width="{W-3.0-ox0:.2f}" height="15.0" rx="0.8" fill="none" '
+    out.append(f'<rect x="{ox0:.2f}" y="113.2" width="{W-3.0-ox0:.2f}" height="14.5" rx="0.8" fill="none" '
                f'stroke="{WHITE}" stroke-width="0.45"/>')
     for n, lab in (("IN_L_INPUT", "IN L"), ("IN_R_INPUT", "IN R"), ("EOSG_OUTPUT", "EOSG"),
                    ("CV_OUTPUT", "CV"), ("OUT_L_OUTPUT", "OUT L"), ("OUT_R_OUTPUT", "OUT R")):
@@ -168,7 +168,7 @@ def main():
                 prev.append(f'<g transform="translate({jx-D/2:.3f},{jy-D/2:.3f})">{inner(bg)}'
                             f'<g transform="rotate({demo.get(name,-110)} {D/2} {D/2})">{fgi}</g></g>')
             elif kind in ("in", "inBox", "out"):
-                hexp = " ".join(f"{jx+3.9*math.cos(math.radians(30+60*i)):.2f},{jy+3.9*math.sin(math.radians(30+60*i)):.2f}" for i in range(6))
+                hexp = " ".join(f"{jx+4.2*math.cos(math.radians(30+60*i)):.2f},{jy+4.2*math.sin(math.radians(30+60*i)):.2f}" for i in range(6))
                 prev.append(f'<polygon points="{hexp}" fill="#b9bcc0" stroke="#555" stroke-width="0.15"/>'
                             f'<circle cx="{jx}" cy="{jy}" r="2.9" fill="#8e9196"/><circle cx="{jx}" cy="{jy}" r="1.85" fill="#030405"/>')
             elif kind == "btn":

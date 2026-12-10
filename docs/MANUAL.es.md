@@ -36,7 +36,9 @@ Los dos tienen los mismos controles; al cambiar se conservan cables y perillas.
   Las cuatro ganancias de entrada son −3 dB, 0 dB (modular), +6 dB y +12 dB (línea).
   **Auto-nivel:** mantén REC y pulsa SHIFT. Ferro escucha la entrada mientras sigas
   pulsando REC (mínimo 1 segundo) y elige la mayor de las cuatro ganancias que deja
-  los picos dentro de ±5 V. La luz de REC parpadea mientras escucha.
+  los picos dentro de ±5 V. Mientras escucha, la luz de REC parpadea con el color de
+  la ganancia que va eligiendo, y al terminar muestra la elegida durante 2 segundos:
+  azul −3 dB, verde 0 dB, naranja +6 dB, morado +12 dB.
 * **OUT L / OUT R:** salidas de audio, con saturación suave a ±10 V.
 * **S.O.S. (perilla y CV):** sonido sobre sonido. Todo a la izquierda oyes (y grabas)
   solo la entrada; todo a la derecha solo el bucle. En medio se mezclan. Con un cable
@@ -146,8 +148,8 @@ elegido a `reels/deleted` (nunca se borra del disco).
 * **Ventana SPLICE:** destella al borrar audio o marcas, y junto con REEL cuando el
   carrete se llena.
 * **Luz del botón SPLICE:** se enciende al final de cada empalme o gen.
-* **Luz del botón REC:** encendida al grabar, parpadea esperando al reloj o durante
-  el auto-nivel.
+* **Luz del botón REC:** roja al grabar, parpadea en rojo esperando al reloj; azul,
+  verde, naranja o morada durante el auto-nivel (ver sección 3).
 * **Luz de SHIFT:** fija cuando está listo, parpadea mientras se carga o guarda un carrete.
 * **Barras de CV OUT:** cinco barras que siguen a CV OUT.
 

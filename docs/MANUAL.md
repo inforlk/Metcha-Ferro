@@ -36,7 +36,9 @@ Both panels have the same controls; switching keeps every cable and knob.
   The four input gains are −3 dB, 0 dB (modular), +6 dB and +12 dB (line).
   **Auto-level:** hold REC and press SHIFT. Ferro listens to the input for as long
   as you keep REC held (at least 1 second) and picks the highest of the four gains
-  that keeps the peaks within ±5 V. The REC light blinks while it listens.
+  that keeps the peaks within ±5 V. While it listens the REC light blinks in the
+  color of the gain it is choosing, and afterwards it shows the chosen one for 2
+  seconds: blue −3 dB, green 0 dB, orange +6 dB, purple +12 dB.
 * **OUT L / OUT R:** audio outputs, soft-clipped at ±10 V.
 * **S.O.S. knob and CV:** sound on sound. Fully left you hear (and record) only the
   input; fully right only the loop. Everything in between mixes both. With a cable
@@ -146,8 +148,8 @@ load the selected reel. SHIFT + REC in reel mode moves the selected reel to
 * **SPLICE window:** flashes when audio or markers are erased, and with the REEL
   window when the reel is full.
 * **SPLICE button light:** lights at the end of each splice or gene.
-* **REC button light:** on while recording, blinking while waiting for the clock or
-  during auto-level.
+* **REC button light:** red while recording, blinking red while waiting for the
+  clock; blue, green, orange or purple during auto-level (see section 3).
 * **SHIFT light:** steady while ready, flashing while a reel is being loaded or saved.
 * **CV OUT bars:** five bars that follow CV OUT.
 
