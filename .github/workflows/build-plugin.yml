@@ -93,6 +93,12 @@ jobs:
           find _artifacts -name '*.vcvplugin' -exec cp {} release/ \;
           cd release
           ls -la
+      # La etiqueta v<versión> se mueve siempre a este commit, para que el
+      # "Source code (zip/tar.gz)" de la release coincida con los .vcvplugin.
+      - name: Move version tag to this commit
+        run: |
+          git tag -f v${{ steps.version.outputs.version }} ${{ github.sha }}
+          git push -f origin refs/tags/v${{ steps.version.outputs.version }}
       - name: Create release
         uses: softprops/action-gh-release@v2
         with:
