@@ -31,20 +31,20 @@ Right-click the module → **Panel** to switch between the two panels. Cables st
 | VARI-SPEED (+ attenuverter, CV) | Speed and direction. Center = stop. Right of center forwards, left reverse. 2:30 and 9:30 = original speed; full right = +12 semitones; near the center down to −26 semitones. |
 | GENE SIZE (+ attenuverter, CV) | Length of the pieces. Fully left = the whole splice (tape loop). Turning right cuts the splice into ever smaller genes, down to microsound. |
 | SLIDE (+ attenuverter, CV) | Where in the splice the genes are taken from. Turning it live scrubs all playheads. |
-| MORPH (+ CV) | Overlap between genes. Left: silence between genes. 9:00: seamless. 12:00: two genes always overlap. 1:00: three copies spread in stereo. Fully right: four copies with random pitch shifts up (5th, octave, two octaves). |
+| MORPH (+ CV) | Overlap between genes. Left: silence between genes. 9:00: seamless. 12:00: two genes always overlap. 1:00: three copies spread in stereo. 2:30 and beyond: four copies, and genes 2 to 4 randomly take their own pitch (by default +1 octave, +1 octave and a 5th, +2 octaves; set in the menu, also in reverse). |
 | ORGANIZE (+ CV) | Selects the splice. Changes on the next gene unless *Organize / Shift change immediately* is on. In reel mode it selects the reel. |
 
 **Buttons and gates**
 
 | Control | What it does |
 |---|---|
-| REC | Tap: record into the current splice (Time Lag Accumulation, with S.O.S.). Tap again to stop. On an empty reel it creates the first splice. |
+| REC | Tap: record into the current splice (Time Lag Accumulation, with S.O.S.). Tap again to stop. On an empty reel it creates the first splice. Recording always runs at fixed speed and direction, whatever VARI-SPEED does, and stops by itself when the reel is full (2.9 min; the REEL and SPLICE windows flash). |
 | REC + SPLICE | Record into a new splice at the end of the reel. |
 | SPLICE | Add a splice marker at the playhead. |
 | SHIFT | Jump to the next splice. |
 | SHIFT + SPLICE | Delete the marker at the end of the current splice (joins it to the next). Hold 3 s: delete all markers. |
 | SHIFT + REC | Delete the audio of the current splice. Hold 3 s: clear the whole reel. In reel mode: move the selected reel to `reels/deleted`. |
-| REC + SHIFT | Auto-level the input for a few seconds. |
+| REC + SHIFT | Auto-level: Ferro listens to the input while you keep REC held (at least 1 s) and picks −3, 0, +6 or +12 dB of input gain. |
 | SPLICE + REC | Reel mode: ORGANIZE picks a saved reel (or a new empty one). Press again to load it. |
 | REC / SPLICE / SHIFT gates | Same as the buttons. |
 | CLK | Clock. With MORPH low each clock starts a new gene (gene shift); with MORPH above 12:00 it locks gene playback to the clock (time stretch). REC waits for the clock when it is patched. |
@@ -105,7 +105,7 @@ These are recordings of this plugin, not of any hardware.
    make dist       # create dist/MetchaFerro-<version>-<os>-<cpu>.vcvplugin
    make install    # copy it to your Rack plugins folder
    ```
-3. Engine tests without opening Rack: `make test` (speed, direction, genes, EOSG, morph, splices, recording, sound on sound, clock, loop seams and stability).
+3. Engine tests without opening Rack: `make test` (55 checks of the behaviour described in the manual: speed, direction, genes, EOSG, morph, splices, organize, shift, recording, sound on sound, full reel, clock modes, play modes, options, loop seams and stability).
 4. Audio examples without Rack: `make demo` writes the WAV files to `demos/`.
 5. CPU benchmark with Rack's compiler flags: `make bench`.
 

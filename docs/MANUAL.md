@@ -32,9 +32,11 @@ Both panels have the same controls; switching keeps every cable and knob.
 ## 3. Inputs, outputs and levels
 
 * **IN L[M] / IN R:** audio inputs. With only L patched, the input is mono on both
-  sides. Right-click → **Input level**: *Modular (0 dB)* or *Line (+12 dB)*.
-  REC + SHIFT measures the input for 2 seconds and sets the gain so the peaks
-  reach 5 V (auto-level).
+  sides. Right-click → **Input level**.
+  The four input gains are −3 dB, 0 dB (modular), +6 dB and +12 dB (line).
+  **Auto-level:** hold REC and press SHIFT. Ferro listens to the input for as long
+  as you keep REC held (at least 1 second) and picks the highest of the four gains
+  that keeps the peaks within ±5 V. The REC light blinks while it listens.
 * **OUT L / OUT R:** audio outputs, soft-clipped at ±10 V.
 * **S.O.S. knob and CV:** sound on sound. Fully left you hear (and record) only the
   input; fully right only the loop. Everything in between mixes both. With a cable
@@ -77,9 +79,11 @@ How genes overlap:
 | 9:00 | Seamless: one gene after another |
 | 12:00 | Two genes always overlap |
 | 1:00 | Three copies, spread across the stereo field |
-| Fully right | Four copies; some are shifted up a fifth, an octave or two octaves |
+| 2:30 and beyond | Four copies; genes 2, 3 and 4 randomly take their own pitch, more often the further you turn |
 
 MORPH CV: 0 to 5 V.
+
+The pitches of genes 2, 3 and 4 are set in the menu (**Morph gene 2/3/4 pitch**). By default they are +1 octave (×2), +1 octave and a fifth (×3) and +2 octaves (×4). Negative values play that gene in reverse.
 
 ### ORGANIZE
 
@@ -91,7 +95,7 @@ if **Organize / Shift change immediately** is on in the menu.
 
 | Action | Result |
 |---|---|
-| **REC** | Start recording into the current splice. The sound recorded is the S.O.S. mix, so the loop can be layered (time lag accumulation). Press REC again to stop. On an empty reel the first recording creates splice 1. |
+| **REC** | Start recording into the current splice. The sound recorded is the S.O.S. mix, so the loop can be layered (time lag accumulation). Press REC again to stop. On an empty reel the first recording creates splice 1. Recording always runs at fixed speed and direction, whatever VARI-SPEED and GENE SIZE do: the changes are heard on the next pass. When the reel is full (2.9 minutes) recording stops by itself with a short fade, and the REEL and SPLICE windows flash. |
 | **REC + SPLICE** | Hold REC and press SPLICE: record into a new splice at the end of the reel. |
 | **SPLICE** | Add a marker at the playhead: the current splice is cut in two. |
 | **SHIFT** | Go to the next splice. |
@@ -135,11 +139,12 @@ load the selected reel. SHIFT + REC in reel mode moves the selected reel to
 
 * **VARI-SPEED arcs:** the arc on the side of the playback direction shows the
   speed: red when stopped, green at 1:1, light blue at +1 octave, peach at −1
-  octave. The other arc shows MORPH: red for gaps or gene shift, amber for overlaps,
-  blue for time stretch.
+  octave. The other arc shows MORPH: amber at 1/1 (seamless), red for gaps,
+  overlaps or gene shift with a clock, blue for time stretch.
 * **REEL window:** a color for each reel. It flashes with the clock, blinks in reel
   mode, and shows pink / white on the new empty reel.
-* **SPLICE window:** flashes when audio or markers are erased.
+* **SPLICE window:** flashes when audio or markers are erased, and with the REEL
+  window when the reel is full.
 * **SPLICE button light:** lights at the end of each splice or gene.
 * **REC button light:** on while recording, blinking while waiting for the clock or
   during auto-level.

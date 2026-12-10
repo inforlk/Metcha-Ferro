@@ -176,6 +176,8 @@ struct TapeEngine {
 	int lead = -1;
 	uint32_t rng = 0x1234567u;
 	int panStep = 0;
+	float mcr[3] = {2.f, 3.f, 4.f};   // afinación de los genes 2..4 con MORPH alto (0,0625..16, <0 = al revés)
+	int fullFlash = 0;                // carrete lleno: las ventanas parpadean
 
 	// derivados (solo se recalculan cuando cambia algo)
 	float dGene = -1.f, dMorph = -1.f, dSlide = -1.f;
@@ -464,16 +466,16 @@ struct TapeEngine {
 		v.pos = wrap(s0 + base, s0, n);
 		// MORPH alto: paneo de las copias y variación de tono hacia arriba
 		float m = in.morph;
-		float spread = clamp01((m - 0.45f) / 0.15f) * 0.85f;
+		float spread = clamp01((m - 0.55f) / 0.15f) * 0.85f;   // paneo desde la 1:00
 		static const float panSeq[4] = {0.f, -1.f, 1.f, -0.4f};
-		float pan = panSeq[panStep++ & 3] * spread;
+		int slot = panStep++ & 3;
+		float pan = panSeq[slot] * spread;
 		v.gL = std::min(1.f, 1.f - pan) * gain;
 		v.gR = std::min(1.f, 1.f + pan) * gain;
 		float pr = clamp01((m - 0.75f) / 0.25f);
-		if (pr > 0.f && !ts && rnd() < 0.15f + 0.6f * pr) {
-			float r = rnd();
-			v.pitch = r < 0.5f ? 2.f : (r < 0.8f ? 1.5f : (pr > 0.6f ? 4.f : 2.f));
-		}
+		// genes 2..4: relación de afinación mcr1..mcr3 (negativa = al revés), al azar
+		if (pr > 0.f && !ts && slot > 0 && rnd() < 0.25f + 0.6f * pr)
+			v.pitch = mcr[slot - 1];
 		lead = vi;
 		leadP = 0.f;
 	}
@@ -515,7 +517,7 @@ struct TapeEngine {
 		if (sinceClock < (1 << 30)) sinceClock++;
 		int limit = std::max((int) (3.5f * sr), clockPeriod * 2);
 		clocked = in.clockConnected && clockPeriod > 0 && sinceClock < limit;
-		ts = clocked && clockPeriod <= (int) (3.5f * sr) && (ckop == 2 || (ckop == 0 && in.morph > 0.4f));
+		ts = clocked && clockPeriod <= (int) (3.5f * sr) && (ckop == 2 || (ckop == 0 && in.morph > 0.5f));   // por encima de 2/1 (12:00)
 		if (ts) tsTime++;
 
 		// PLAY
@@ -617,6 +619,7 @@ struct TapeEngine {
 		else cvOut = std::min(8.f, env * 1.6f);
 		if (eosgTimer > 0) eosgTimer--;
 		if (spliceFlash > 0) spliceFlash--;
+		if (fullFlash > 0) fullFlash--;
 	}
 
 	inline void record(const In& in, float mixL, float mixR) {
@@ -643,7 +646,8 @@ struct TapeEngine {
 			reel.touchOverview(recPos, std::max(std::fabs(L[recPos]), std::fabs(R[recPos])));
 			recPos++;
 			reel.len = recPos;
-			if (recPos >= reel.cap) finishRec();
+			if (recPos >= reel.cap) { finishRec(); fullFlash = (int) (1.5f * sr); }
+			else if (!recStopping && recPos >= reel.cap - (int) (1.f / recStep) - 2) { stopRec(); fullFlash = (int) (1.5f * sr); }
 		}
 	}
 };

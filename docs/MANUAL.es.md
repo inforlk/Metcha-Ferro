@@ -32,9 +32,11 @@ Los dos tienen los mismos controles; al cambiar se conservan cables y perillas.
 ## 3. Entradas, salidas y niveles
 
 * **IN L[M] / IN R:** entradas de audio. Con solo L conectada, la entrada es mono en
-  los dos lados. Botón derecho → **Input level**: *Modular (0 dB)* o *Line (+12 dB)*.
-  REC + SHIFT mide la entrada durante 2 segundos y ajusta la ganancia para que los
-  picos lleguen a 5 V (auto-nivel).
+  los dos lados. Botón derecho → **Input level**.
+  Las cuatro ganancias de entrada son −3 dB, 0 dB (modular), +6 dB y +12 dB (línea).
+  **Auto-nivel:** mantén REC y pulsa SHIFT. Ferro escucha la entrada mientras sigas
+  pulsando REC (mínimo 1 segundo) y elige la mayor de las cuatro ganancias que deja
+  los picos dentro de ±5 V. La luz de REC parpadea mientras escucha.
 * **OUT L / OUT R:** salidas de audio, con saturación suave a ±10 V.
 * **S.O.S. (perilla y CV):** sonido sobre sonido. Todo a la izquierda oyes (y grabas)
   solo la entrada; todo a la derecha solo el bucle. En medio se mezclan. Con un cable
@@ -77,9 +79,11 @@ Cómo se solapan los genes:
 | 9:00 | Continuo: un gen detrás de otro |
 | 12:00 | Siempre se solapan dos genes |
 | 1:00 | Tres copias repartidas en estéreo |
-| Todo a la derecha | Cuatro copias; algunas suben una quinta, una octava o dos octavas |
+| 2:30 en adelante | Cuatro copias; los genes 2, 3 y 4 toman al azar su propio tono, más a menudo cuanto más giras |
 
 MORPH CV: 0 a 5 V.
+
+Los tonos de los genes 2, 3 y 4 se eligen en el menú (**Morph gene 2/3/4 pitch**). Por defecto son +1 octava (×2), +1 octava y quinta (×3) y +2 octavas (×4). Los valores negativos reproducen ese gen al revés.
 
 ### ORGANIZE
 
@@ -91,7 +95,7 @@ al instante si activas **Organize / Shift change immediately** en el menú.
 
 | Acción | Resultado |
 |---|---|
-| **REC** | Empieza a grabar en el empalme actual. Se graba la mezcla S.O.S., así que el bucle se puede ir acumulando por capas. Pulsa REC otra vez para parar. Con el carrete vacío, la primera grabación crea el empalme 1. |
+| **REC** | Empieza a grabar en el empalme actual. Se graba la mezcla S.O.S., así que el bucle se puede ir acumulando por capas. Pulsa REC otra vez para parar. Con el carrete vacío, la primera grabación crea el empalme 1. La grabación va siempre a velocidad y dirección fijas, hagan lo que hagan VARI-SPEED y GENE SIZE: los cambios se oyen en la siguiente pasada. Cuando el carrete se llena (2,9 minutos) la grabación para sola con un fundido corto y las ventanas REEL y SPLICE parpadean. |
 | **REC + SPLICE** | Mantén REC y pulsa SPLICE: graba en un empalme nuevo al final del carrete. |
 | **SPLICE** | Pone una marca donde está la cabeza: el empalme actual se parte en dos. |
 | **SHIFT** | Pasa al siguiente empalme. |
@@ -135,11 +139,12 @@ elegido a `reels/deleted` (nunca se borra del disco).
 
 * **Arcos de VARI-SPEED:** el arco del lado de la dirección muestra la velocidad:
   rojo parado, verde a 1:1, azul claro a +1 octava, melocotón a −1 octava. El otro
-  arco muestra MORPH: rojo con huecos o gene shift, ámbar con solapes, azul en time
-  stretch.
+  arco muestra MORPH: ámbar a 1/1 (continuo), rojo con huecos, solapes o gene shift
+  con reloj, azul en time stretch.
 * **Ventana REEL:** un color por carrete. Destella con el reloj, parpadea en modo
   carrete y se ve rosa / blanca en el carrete nuevo vacío.
-* **Ventana SPLICE:** destella al borrar audio o marcas.
+* **Ventana SPLICE:** destella al borrar audio o marcas, y junto con REEL cuando el
+  carrete se llena.
 * **Luz del botón SPLICE:** se enciende al final de cada empalme o gen.
 * **Luz del botón REC:** encendida al grabar, parpadea esperando al reloj o durante
   el auto-nivel.

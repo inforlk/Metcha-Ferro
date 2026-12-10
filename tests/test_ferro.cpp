@@ -188,6 +188,147 @@ int main() {
 		CHECK(pk < 5.3f, "bucle de 8 s: sin salto de nivel al dar la vuelta");
 	}
 
+	// ---------------------------------------------------- comportamiento del manual
+	auto fresh = [&](TapeEngine& x, TapeEngine::In& xi, float sec, int splices) {
+		x.reel.alloc(SR);
+		x.setSampleRate(SR);
+		xi = TapeEngine::In();
+		xi.sos = 0.f;
+		int tt = 0;
+		recordSine(x, xi, sec, 330.f, tt);
+		for (int s = 1; s < splices; s++) x.reel.insertMark(x.reel.len * s / splices, 100);
+		x.resetPlayback();
+		xi.sos = 1.f; xi.l = xi.r = 0.f;
+	};
+	{
+		TapeEngine x; TapeEngine::In xi; fresh(x, xi, 2.f, 1);
+		xi.clockConnected = true; xi.gene = 0.4f;
+		auto clockRun = [&](float morph, int period) {
+			xi.morph = morph;
+			for (int k = 0; k < 3; k++) { x.clockTick(); for (int i = 0; i < period; i++) x.process(xi, o); }
+			return x.ts;
+		};
+		CHECK(!clockRun(0.45f, 12000), "CLK: MORPH por debajo de 2/1 (12:00) = gene shift");
+		CHECK(clockRun(0.55f, 12000), "CLK: MORPH por encima de 2/1 = time stretch");
+		CHECK(!clockRun(0.7f, (int) (4.f * SR)), "CLK más lento que 3,5 s: no hay time stretch");
+		x.ckop = 1;
+		CHECK(!clockRun(0.9f, 12000), "opción ckop 1: solo gene shift");
+		x.ckop = 2;
+		CHECK(clockRun(0.1f, 12000), "opción ckop 2: solo time stretch");
+	}
+	{
+		TapeEngine x; TapeEngine::In xi; fresh(x, xi, 2.f, 1);
+		xi.gene = 0.5f;
+		for (int i = 0; i < 4800; i++) x.process(xi, o);
+		int gl = (int) x.geneSamples;
+		xi.play = false;
+		bool still = false;
+		for (int i = 0; i < gl / 2; i++) { x.process(xi, o); if (std::fabs(o[0]) > 0.5f) still = true; }
+		for (int i = 0; i < gl; i++) x.process(xi, o);
+		float rq = rms(x, xi, 2400);
+		CHECK(still && rq < 1e-3f, "PLAY bajo: termina el gen y para (no corta en seco)");
+		x.pmod = 1;
+		xi.play = true;
+		for (int i = 0; i < 4800; i++) x.process(xi, o);
+		xi.play = false;
+		for (int i = 0; i < 480; i++) x.process(xi, o);
+		CHECK(rms(x, xi, 480) < 1e-3f, "pmod 1 (momentáneo): para al bajar el gate");
+		x.pmod = 2;
+		xi.play = true;
+		for (int i = 0; i < 480; i++) x.process(xi, o);
+		xi.play = false;
+		CHECK(rms(x, xi, 3 * gl) > 1.f, "pmod 2 (bucle por disparo): sigue sonando con el gate bajo");
+	}
+	{
+		TapeEngine x; TapeEngine::In xi; fresh(x, xi, 2.f, 4);
+		CHECK(x.reel.nSplices == 4, "carrete con 4 empalmes");
+		const float org[4] = {0.1f, 0.3f, 0.6f, 0.99f};
+		bool good = true;
+		for (int k = 0; k < 4; k++) {
+			xi.organize = org[k];
+			for (int i = 0; i < (int) (0.7f * SR); i++) x.process(xi, o);
+			if (x.cur != k) good = false;
+		}
+		CHECK(good, "ORGANIZE reparte los empalmes por igual");
+		x.omod = true;
+		xi.organize = 0.1f;
+		for (int i = 0; i < 10; i++) x.process(xi, o);
+		CHECK(x.cur == 0, "omod: ORGANIZE cambia al instante");
+		x.omod = false;
+		xi.gene = 0.f;
+		for (int i = 0; i < 100; i++) x.process(xi, o);
+		x.nextSplice();
+		for (int i = 0; i < 100; i++) x.process(xi, o);
+		bool waited = x.cur == 0;
+		for (int i = 0; i < (int) (0.6f * SR); i++) x.process(xi, o);
+		CHECK(waited && x.cur == 1, "SHIFT espera al final del empalme y pasa al siguiente");
+	}
+	{
+		TapeEngine x; TapeEngine::In xi; fresh(x, xi, 1.f, 1);
+		for (int k = 0; k < 400; k++) x.reel.insertMark((int) ((k + 0.5f) * x.reel.len / 400.f), 10);
+		CHECK(x.reel.nSplices <= MAX_SPLICES && MAX_SPLICES == 300, "máximo 300 empalmes");
+	}
+	{
+		TapeEngine x; TapeEngine::In xi; fresh(x, xi, 1.f, 1);
+		x.startRec(false);
+		int p0 = x.recPos;
+		xi.speed = -2.f;
+		for (int i = 0; i < 1000; i++) x.process(xi, o);
+		int moved = x.recPos - p0;
+		x.stopRec();
+		for (int i = 0; i < 1000; i++) x.process(xi, o);
+		CHECK(moved == 1000, "la grabación va a velocidad fija aunque VARI-SPEED cambie");
+		xi.speed = 1.f;
+		x.inop = true;
+		x.retrigger();
+		x.startRec(false);
+		for (int i = 0; i < (int) (1.1f * SR); i++) x.process(xi, o);
+		x.stopRec();
+		for (int i = 0; i < 1000; i++) x.process(xi, o);
+		CHECK(rms(x, xi, 4800) < 0.05f, "inop: graba solo la entrada (bucle sustituido)");
+	}
+	{
+		TapeEngine x; TapeEngine::In xi;
+		x.reel.alloc(SR); x.setSampleRate(SR);
+		xi.sos = 0.f;
+		x.startRec(false);
+		int N = x.reel.cap + 1000;
+		for (int i = 0; i < N; i++) { xi.l = xi.r = sine(i, 200.f); x.process(xi, o); }
+		float tail = std::fabs(x.reel.L[x.reel.len - 1]);
+		CHECK(x.recMode == TapeEngine::REC_OFF && x.reel.len <= x.reel.cap && x.reel.len > x.reel.cap - 2000,
+		      "carrete lleno (2,9 min): la grabación para sola");
+		CHECK(tail < 0.05f && x.fullFlash > 0, "carrete lleno: termina con fundido y avisa en las ventanas");
+		CHECK(x.reel.cap >= (int) (2.9f * 60.f * SR), "capacidad de 2,9 minutos");
+	}
+	{
+		TapeEngine x; TapeEngine::In xi; fresh(x, xi, 2.f, 1);
+		xi.gene = 0.5f; xi.morph = 0.5f;
+		for (int i = 0; i < (int) SR; i++) x.process(xi, o);
+		bool nopan = true;
+		for (auto& v : x.voice) if (v.active && std::fabs(v.gL - v.gR) > 1e-3f) nopan = false;
+		xi.morph = 0.8f;
+		for (int i = 0; i < (int) SR; i++) x.process(xi, o);
+		bool pan = false;
+		for (auto& v : x.voice) if (v.active && std::fabs(v.gL - v.gR) > 0.1f) pan = true;
+		CHECK(nopan && pan, "MORPH: sin paneo a las 12:00, paneo pasada la 1:00");
+		xi.morph = 0.7f;
+		x.retrigger();
+		for (int i = 0; i < (int) SR; i++) x.process(xi, o);
+		bool pitched = false;
+		for (int i = 0; i < (int) SR; i++) { x.process(xi, o); for (auto& v : x.voice) if (v.active && v.pitch != 1.f) pitched = true; }
+		CHECK(!pitched, "MORPH: sin cambios de tono antes de las 2:30");
+		xi.morph = 1.f;
+		x.mcr[0] = -1.f; x.mcr[1] = 0.5f; x.mcr[2] = 16.f;
+		bool okm = true, seen[3] = {false, false, false};
+		for (int i = 0; i < (int) (3 * SR); i++) {
+			x.process(xi, o);
+			if (!std::isfinite(o[0]) || std::fabs(o[0]) > 40.f) okm = false;
+			for (auto& v : x.voice) if (v.active) for (int k = 0; k < 3; k++) if (v.pitch == x.mcr[k]) seen[k] = true;
+		}
+		CHECK(okm && seen[0] && seen[1] && seen[2], "mcr1..3: afinaciones propias (también al revés) y estable");
+		CHECK(x.cvOut >= 0.f && x.cvOut <= 8.f, "CV OUT entre 0 y 8 V");
+	}
+
 	printf(fails ? "\n%d FALLOS\n" : "\nTodo bien\n", fails);
 	return fails ? 1 : 0;
 }

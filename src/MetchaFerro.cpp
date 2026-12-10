@@ -57,6 +57,7 @@ struct MetchaFerro : Module {
 	bool pmin = false;     // modulación de fase por IN R cuando IN L está vacía
 	bool rsop = false;     // REC y REC+SPLICE intercambiados (y gate REC = empalme nuevo)
 	float inputGain = 1.f;
+	static constexpr float GAINS[4] = {0.70795f, 1.f, 1.99526f, 3.98107f};   // -3, 0, +6, +12 dB
 
 	// botones
 	struct Btn { bool down = false, combo = false; float held = 0.f; };
@@ -392,6 +393,7 @@ struct MetchaFerro : Module {
 		std::lock_guard<std::mutex> lk(reelMutex);
 		eng.clearReel();
 		inputGain = 1.f;
+		eng.mcr[0] = 2.f; eng.mcr[1] = 3.f; eng.mcr[2] = 4.f;
 		reelMode = false;
 	}
 
@@ -407,6 +409,9 @@ struct MetchaFerro : Module {
 		json_object_set_new(root, "pmin", json_boolean(pmin));
 		json_object_set_new(root, "rsop", json_boolean(rsop));
 		json_object_set_new(root, "inputGain", json_real(inputGain));
+		json_t* mc = json_array();
+		for (int i = 0; i < 3; i++) json_array_append_new(mc, json_real(eng.mcr[i]));
+		json_object_set_new(root, "mcr", mc);
 		json_object_set_new(root, "panel", json_integer(panelStyle));
 		json_object_set_new(root, "splice", json_integer(eng.cur));
 		std::lock_guard<std::mutex> lk(namesMutex);
@@ -428,6 +433,15 @@ struct MetchaFerro : Module {
 		rsop = getb("rsop");
 		json_t* g = json_object_get(root, "inputGain");
 		if (g) inputGain = clamp((float) json_number_value(g), 0.1f, 16.f);
+		json_t* mc = json_object_get(root, "mcr");
+		for (int i = 0; i < 3; i++) {
+			json_t* x = mc ? json_array_get(mc, i) : nullptr;
+			if (x) {
+				float v = (float) json_number_value(x);
+				float a = clamp(std::fabs(v), 0.0625f, 16.f);
+				eng.mcr[i] = v < 0.f ? -a : a;
+			}
+		}
 		eng.cur = std::max(0, geti("splice", 0));
 		panelStyle = clamp(geti("panel", 0), 0, 1);
 		json_t* f = json_object_get(root, "reelFile");
@@ -605,11 +619,16 @@ struct MetchaFerro : Module {
 		}
 		in.l = l;
 		in.r = r;
+		// auto-nivel: escucha mientras REC siga pulsado (mínimo 1 s) y elige
+		// la mayor de las 4 ganancias (-3, 0, +6, +12 dB) que no pasa de ±5 V
 		if (autoLevelTime >= 0.f) {
 			autoLevelPeak = std::max(autoLevelPeak, std::max(std::fabs(inputs[IN_L_INPUT].getVoltage()), std::fabs(inputs[IN_R_INPUT].getVoltage())));
 			autoLevelTime += args.sampleTime;
-			if (autoLevelTime >= 2.f) {
-				if (autoLevelPeak > 0.01f) inputGain = clamp(5.f / autoLevelPeak, 0.1f, 16.f);
+			if (autoLevelTime >= 1.f && params[REC_PARAM].getValue() < 0.5f) {
+				int pick = 0;
+				for (int i = 0; i < 4; i++)
+					if (autoLevelPeak * GAINS[i] <= 5.5f) pick = i;
+				inputGain = GAINS[pick];
 				autoLevelTime = -1.f;
 			}
 		}
@@ -783,8 +802,9 @@ struct ClassicLights : TransparentWidget {
 		bool playing = e.reel.len > 0;
 		if (playing) {
 			drawArcSide(vg, dir, speedColor(sp), 1.f);
+			// MORPH: azul time stretch; ámbar a 1/1 (continuo); rojo huecos, solapes o gene shift con reloj
 			NVGcolor mc = e.ts ? nvgRGB(0x50, 0x80, 0xff)
-			              : (std::fabs(e.ratio - std::round(e.ratio)) < 0.04f ? nvgRGB(0xff, 0xa8, 0x18) : nvgRGB(0xff, 0x2a, 0x20));
+			              : (!e.clocked && std::fabs(e.ratio - 1.f) < 0.04f ? nvgRGB(0xff, 0xa8, 0x18) : nvgRGB(0xff, 0x2a, 0x20));
 			drawArcSide(vg, 1 - dir, mc, 0.9f);
 		}
 		// REEL: color del carrete; parpadea con CLK y en modo carrete; vibra con GENE y MORPH altos
@@ -800,6 +820,7 @@ struct ClassicLights : TransparentWidget {
 			else if (e.clocked) b = 0.5f;
 			if (!m->reelMode && m->in.gene > 0.8f && m->in.morph > 0.8f) b *= (std::fmod(m->blink, 0.08f) < 0.04f) ? 1.f : 0.4f;
 			if (e.reel.len <= 0 && !m->reelMode) b = 0.15f;
+			if (e.fullFlash > 0) b = (std::fmod(m->blink, 0.15f) < 0.07f) ? 1.f : 0.1f;   // carrete lleno
 			c.a = b;
 			nvgBeginPath(vg);
 			nvgCircle(vg, REEL_LIGHT.x, REEL_LIGHT.y, REEL_R * k);
@@ -807,7 +828,7 @@ struct ClassicLights : TransparentWidget {
 			nvgFill(vg);
 		}
 		// ventana SPLICE: parpadea al borrar
-		if (m->eraseFlash > 0.f && std::fmod(m->eraseFlash, 0.15f) > 0.07f) {
+		if ((m->eraseFlash > 0.f && std::fmod(m->eraseFlash, 0.15f) > 0.07f) || (e.fullFlash > 0 && std::fmod(m->blink, 0.15f) < 0.07f)) {
 			nvgBeginPath(vg);
 			nvgRect(vg, SPLICE_WIN[0] * k, SPLICE_WIN[1] * k, (SPLICE_WIN[2] - SPLICE_WIN[0]) * k, (SPLICE_WIN[3] - SPLICE_WIN[1]) * k);
 			nvgFillColor(vg, nvgRGB(0x25, 0xd9, 0xa0));
@@ -1166,9 +1187,13 @@ struct MetchaFerroWidget : ModuleWidget {
 
 		menu->addChild(new MenuSeparator);
 		menu->addChild(createMenuLabel(string::f("Input gain: %.1f dB", 20.f * std::log10(m->inputGain))));
-		menu->addChild(createIndexSubmenuItem("Input level", {"Modular (0 dB)", "Line (+12 dB)"},
-			[=] { return m->inputGain > 2.f ? 1 : 0; },
-			[=](int i) { m->inputGain = i ? 4.f : 1.f; }));
+		menu->addChild(createIndexSubmenuItem("Input level", {"Hot (-3 dB)", "Modular (0 dB)", "+6 dB", "Line (+12 dB)"},
+			[=] {
+				int best = 1;
+				for (int i = 0; i < 4; i++) if (std::fabs(m->inputGain - MetchaFerro::GAINS[i]) < std::fabs(m->inputGain - MetchaFerro::GAINS[best])) best = i;
+				return best;
+			},
+			[=](int i) { m->inputGain = MetchaFerro::GAINS[i]; }));
 
 		menu->addChild(new MenuSeparator);
 		menu->addChild(createMenuLabel("Options"));
@@ -1185,7 +1210,22 @@ struct MetchaFerroWidget : ModuleWidget {
 		menu->addChild(createBoolPtrMenuItem("Smoother gene windows", "", &m->eng.gnsm));
 		menu->addChild(createBoolPtrMenuItem("Phase modulation from IN R (IN L empty)", "", &m->pmin));
 		menu->addChild(createBoolPtrMenuItem("Swap REC / REC+SPLICE", "", &m->rsop));
+		// afinación de los genes 2..4 con MORPH alto (valores negativos = al revés)
+		static const float R[] = {-2.f, -1.f, -0.5f, 0.25f, 0.5f, 0.75f, 1.f, 1.5f, 2.f, 3.f, 4.f, 8.f};
+		static const std::vector<std::string> RN = {"−2 (reverse, +1 oct)", "−1 (reverse)", "−0.5 (reverse, −1 oct)", "0.25 (−2 oct)", "0.5 (−1 oct)",
+			"0.75 (−4th)", "1 (unison)", "1.5 (+5th)", "2 (+1 oct)", "3 (+1 oct + 5th)", "4 (+2 oct)", "8 (+3 oct)"};
+		for (int g = 0; g < 3; g++) {
+			menu->addChild(createIndexSubmenuItem(string::f("Morph gene %d pitch", g + 2), RN,
+				[=] {
+					int best = 0;
+					for (int i = 0; i < 12; i++) if (std::fabs(m->eng.mcr[g] - R[i]) < std::fabs(m->eng.mcr[g] - R[best])) best = i;
+					return best;
+				},
+				[=](int i) { m->eng.mcr[g] = R[i]; }));
+		}
 	}
 };
+
+constexpr float MetchaFerro::GAINS[4];
 
 Model* modelMetchaFerro = createModel<MetchaFerro, MetchaFerroWidget>("MetchaFerro");
