@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="7.0mm" height="7.0mm" viewBox="0 0 7.0 7.0">
+<defs><linearGradient id="b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4f1ea"/><stop offset="1" stop-color="#d9d4c8"/></linearGradient></defs><rect x="0.05" y="0.05" width="6.9" height="6.9" rx="0.8" fill="url(#b)" stroke="#8d877c" stroke-width="0.1"/>
+</svg>
