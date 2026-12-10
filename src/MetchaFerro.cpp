@@ -711,6 +711,10 @@ struct DualKnob : app::SvgKnob {
 		setSvg(compSvg(names[s]));
 		bg->setSvg(compSvg(names[s] + "_bg"));
 		box.pos = pos[s].minus(box.size.div(2));
+		// la rotación del knob se calcula alrededor del centro del SVG: al cambiar
+		// de tamaño hay que rehacerla, si no el knob gira descentrado hasta que se toca
+		ChangeEvent ce;
+		SvgKnob::onChange(ce);
 		fb->setDirty();
 	}
 };
