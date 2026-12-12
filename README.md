@@ -141,8 +141,6 @@ Every push to GitHub builds all platforms with GitHub Actions (`.github/workflow
 
 [`patches/Ferro Basic.vcv`](https://github.com/inforlk/Metcha-Ferro/raw/main/patches/Ferro%20Basic.vcv) (click to download it, then open it with **File > Open**) contains Metcha Ferro with an example reel of four splices, connected to the Audio module. Pick your own audio device in the AUDIO module.
 
-[`patches/Ferro Lights.vcv`](https://github.com/inforlk/Metcha-Ferro/raw/main/patches/Ferro%20Lights.vcv): the same reel with three slow LFOs (Fundamental) on ORGANIZE, MORPH and VARI-SPEED, to watch every light change by itself.
-
 ## License
 
 Copyright © 2026 Pablo. Licensed under the GNU General Public License v3.0 or later; see [LICENSE](LICENSE).
