@@ -142,16 +142,19 @@ elegido a `reels/deleted` (nunca se borra del disco).
 * **Arcos de VARI-SPEED:** el arco del lado de la dirección muestra la velocidad:
   rojo parado, verde a 1:1, azul claro a +1 octava, melocotón a −1 octava. El otro
   arco muestra MORPH: ámbar a 1/1 (continuo), rojo con huecos, solapes o gene shift
-  con reloj, azul en time stretch.
+  con reloj, morado con MORPH alto (copias con otro tono), azul en time stretch.
+  Los colores cambian poco a poco.
 * **Ventana REEL:** un color por carrete. Destella con el reloj, parpadea en modo
   carrete y se ve rosa / blanca en el carrete nuevo vacío.
-* **Ventana SPLICE:** destella al borrar audio o marcas, y junto con REEL cuando el
-  carrete se llena.
-* **Luz del botón SPLICE:** se enciende al final de cada empalme o gen.
+* **Ventana SPLICE:** muestra siempre el color del empalme actual (rosa, azul claro,
+  verde, lila, amarillo, naranja, rojo, blanco y vuelta a empezar). Destella en
+  blanco al borrar audio o marcas, y junto con REEL cuando el carrete se llena.
+* **Luz del botón SPLICE:** destella en blanco al final de cada empalme o gen.
 * **Luz del botón REC:** roja al grabar, parpadea en rojo esperando al reloj; azul,
   verde, naranja o morada durante el auto-nivel (ver sección 3).
 * **Luz de SHIFT:** fija cuando está listo, parpadea mientras se carga o guarda un carrete.
-* **Barras de CV OUT:** cinco barras que siguen a CV OUT.
+* **Ventana de CV OUT:** se ilumina entera con CV OUT: rojo tenue con poco nivel,
+  naranja y casi amarillo con mucho, apagada a 0 V.
 
 ## 9. Carretes y archivos
 

@@ -142,16 +142,19 @@ load the selected reel. SHIFT + REC in reel mode moves the selected reel to
 * **VARI-SPEED arcs:** the arc on the side of the playback direction shows the
   speed: red when stopped, green at 1:1, light blue at +1 octave, peach at −1
   octave. The other arc shows MORPH: amber at 1/1 (seamless), red for gaps,
-  overlaps or gene shift with a clock, blue for time stretch.
+  overlaps or gene shift with a clock, purple at high MORPH (pitch-shifted copies),
+  blue for time stretch. Colors change gradually.
 * **REEL window:** a color for each reel. It flashes with the clock, blinks in reel
   mode, and shows pink / white on the new empty reel.
-* **SPLICE window:** flashes when audio or markers are erased, and with the REEL
-  window when the reel is full.
-* **SPLICE button light:** lights at the end of each splice or gene.
+* **SPLICE window:** always shows the color of the current splice (pink, light
+  blue, green, lilac, yellow, orange, red, white, then again). It flashes white when
+  audio or markers are erased, and with the REEL window when the reel is full.
+* **SPLICE button light:** flashes white at the end of each splice or gene.
 * **REC button light:** red while recording, blinking red while waiting for the
   clock; blue, green, orange or purple during auto-level (see section 3).
 * **SHIFT light:** steady while ready, flashing while a reel is being loaded or saved.
-* **CV OUT bars:** five bars that follow CV OUT.
+* **CV OUT window:** the whole window glows with CV OUT: dim red at low levels,
+  orange and almost yellow at high levels, off at 0 V.
 
 ## 9. Reels and files
 

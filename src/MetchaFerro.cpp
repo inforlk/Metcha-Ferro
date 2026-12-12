@@ -782,6 +782,34 @@ struct ClassicLights : TransparentWidget {
 		return nvgLerpRGBA(green, blue, std::min(1.f, st / 12.f));
 	}
 
+	// MORPH: ámbar a 1/1, rojo con huecos o solapes (y gene shift con reloj),
+	// azul en time stretch; con MORPH alto (copias con otro tono) pasa a morado.
+	// Los cambios son graduales, como en el original.
+	static NVGcolor morphColor(const TapeEngine& e, float m) {
+		NVGcolor red = nvgRGB(0xff, 0x2a, 0x20), amber = nvgRGB(0xff, 0xa8, 0x18);
+		NVGcolor violet = nvgRGB(0xb0, 0x40, 0xff), blue = nvgRGB(0x50, 0x80, 0xff);
+		if (e.ts) return blue;
+		if (e.clocked) return red;
+		NVGcolor c = nvgLerpRGBA(amber, red, std::min(1.f, std::fabs(m - 0.2f) / 0.06f));
+		if (m > 0.6f) c = nvgLerpRGBA(c, violet, std::min(1.f, (m - 0.6f) / 0.15f));
+		return c;
+	}
+
+	// SPLICE: un color por empalme (los que se ven en el original)
+	static NVGcolor spliceColor(int i) {
+		static const NVGcolor pal[8] = {nvgRGB(0xf2, 0x9c, 0xff), nvgRGB(0x6c, 0xe4, 0xff), nvgRGB(0x50, 0xff, 0x8c), nvgRGB(0xc4, 0xb4, 0xff),
+		                                nvgRGB(0xff, 0xd8, 0x40), nvgRGB(0xff, 0x8a, 0x30), nvgRGB(0xff, 0x50, 0x60), nvgRGB(0xf4, 0xf4, 0xf4)};
+		return pal[((i % 8) + 8) % 8];
+	}
+
+	// CV OUT: toda la ventana a la vez; rojo tenue con poco nivel, naranja y casi amarillo con mucho
+	static NVGcolor cvColor(float x) {
+		NVGcolor lo = nvgRGB(0xb0, 0x18, 0x10), mid = nvgRGB(0xff, 0x60, 0x18), hi = nvgRGB(0xff, 0xc8, 0x50);
+		NVGcolor c = x < 0.5f ? nvgLerpRGBA(lo, mid, x / 0.5f) : nvgLerpRGBA(mid, hi, (x - 0.5f) / 0.5f);
+		c.a = std::min(1.f, 0.25f + 0.75f * x);
+		return c;
+	}
+
 	static NVGcolor reelColor(int i) {
 		static const NVGcolor pal[8] = {nvgRGB(0x3d, 0x7b, 0xff), nvgRGB(0x30, 0xe0, 0x70), nvgRGB(0xff, 0x40, 0x30), nvgRGB(0xff, 0xc0, 0x20),
 		                                nvgRGB(0xc0, 0x50, 0xff), nvgRGB(0x20, 0xe0, 0xe0), nvgRGB(0xff, 0x70, 0xb0), nvgRGB(0xf0, 0xf0, 0xf0)};
@@ -828,9 +856,7 @@ struct ClassicLights : TransparentWidget {
 		if (playing) {
 			drawArcSide(vg, dir, speedColor(sp), 1.f);
 			// MORPH: azul time stretch; ámbar a 1/1 (continuo); rojo huecos, solapes o gene shift con reloj
-			NVGcolor mc = e.ts ? nvgRGB(0x50, 0x80, 0xff)
-			              : (!e.clocked && std::fabs(e.ratio - 1.f) < 0.04f ? nvgRGB(0xff, 0xa8, 0x18) : nvgRGB(0xff, 0x2a, 0x20));
-			drawArcSide(vg, 1 - dir, mc, 0.9f);
+			drawArcSide(vg, 1 - dir, morphColor(e, m->in.morph), 0.9f);
 		}
 		// REEL: color del carrete; parpadea con CLK y en modo carrete; vibra con GENE y MORPH altos
 		{
@@ -852,24 +878,30 @@ struct ClassicLights : TransparentWidget {
 			nvgFillColor(vg, c);
 			nvgFill(vg);
 		}
-		// ventana SPLICE: parpadea al borrar
-		if ((m->eraseFlash > 0.f && std::fmod(m->eraseFlash, 0.15f) > 0.07f) || (e.fullFlash > 0 && std::fmod(m->blink, 0.15f) < 0.07f)) {
-			nvgBeginPath(vg);
-			nvgRect(vg, SPLICE_WIN[0] * k, SPLICE_WIN[1] * k, (SPLICE_WIN[2] - SPLICE_WIN[0]) * k, (SPLICE_WIN[3] - SPLICE_WIN[1]) * k);
-			nvgFillColor(vg, nvgRGB(0x25, 0xd9, 0xa0));
-			nvgFill(vg);
+		// ventana SPLICE: color del empalme actual; parpadea al borrar y con el carrete lleno
+		{
+			bool flash = (m->eraseFlash > 0.f) || (e.fullFlash > 0);
+			bool on = flash ? (m->eraseFlash > 0.f ? std::fmod(m->eraseFlash, 0.15f) > 0.07f : std::fmod(m->blink, 0.15f) < 0.07f)
+			                : (e.reel.len > 0 && e.reel.nSplices > 0);
+			if (on) {
+				int sp = (e.pending >= 0 && m->eng.omod) ? e.pending : e.cur;
+				NVGcolor c = flash ? nvgRGB(0xf4, 0xf4, 0xf4) : spliceColor(sp);
+				nvgBeginPath(vg);
+				nvgRect(vg, SPLICE_WIN[0] * k, SPLICE_WIN[1] * k, (SPLICE_WIN[2] - SPLICE_WIN[0]) * k, (SPLICE_WIN[3] - SPLICE_WIN[1]) * k);
+				nvgFillColor(vg, c);
+				nvgFill(vg);
+			}
 		}
-		// CV OUT: barras de abajo arriba según el nivel
-		float lvl = std::min(1.f, e.cvOut / 8.f) * 5.f;
-		for (int i = 0; i < 5; i++) {
-			int row = 4 - i;
-			float b = std::min(1.f, std::max(0.f, lvl - i));
-			if (b <= 0.f) continue;
-			NVGcolor c = nvgRGBA(0xff, 0x40 + 0x10 * i, 0x30, (unsigned char) (255 * b * 0.95f));
-			nvgBeginPath(vg);
-			nvgRoundedRect(vg, BARS_X[0] * k, BARS_Y[2 * row] * k, (BARS_X[1] - BARS_X[0]) * k, (BARS_Y[2 * row + 1] - BARS_Y[2 * row]) * k, 0.45f * k);
-			nvgFillColor(vg, c);
-			nvgFill(vg);
+		// CV OUT: toda la ventana a la vez, color y brillo según el nivel
+		float lvl = std::min(1.f, std::max(0.f, e.cvOut / 8.f));
+		if (lvl > 0.01f) {
+			NVGcolor c = cvColor(lvl);
+			for (int row = 0; row < 5; row++) {
+				nvgBeginPath(vg);
+				nvgRoundedRect(vg, BARS_X[0] * k, BARS_Y[2 * row] * k, (BARS_X[1] - BARS_X[0]) * k, (BARS_Y[2 * row + 1] - BARS_Y[2 * row]) * k, 0.45f * k);
+				nvgFillColor(vg, c);
+				nvgFill(vg);
+			}
 		}
 	}
 };
@@ -1001,8 +1033,7 @@ struct FerroDisplay : TransparentWidget {
 			nvgFillColor(vg, on ? sc : nvgRGB(0x22, 0x26, 0x2e));
 			nvgFill(vg);
 		}
-		NVGcolor mc = e.ts ? nvgRGB(0x60, 0x90, 0xff)
-		              : (std::fabs(e.ratio - std::round(e.ratio)) < 0.04f ? nvgRGB(0xff, 0xb0, 0x20) : nvgRGB(0xff, 0x30, 0x2a));
+		NVGcolor mc = ClassicLights::morphColor(e, module->in.morph);
 		nvgBeginPath(vg);
 		nvgRoundedRect(vg, W - 7, H - 6, 5, 4, 1);
 		nvgFillColor(vg, mc);
@@ -1068,7 +1099,7 @@ struct MetchaFerroWidget : ModuleWidget {
 		knob(M::SLIDE_ATT_PARAM, "FerroPhotoKnobSmall", C::SLIDE_ATT_PARAM, "FerroKnobSmall", L::SLIDE_ATT_PARAM);
 
 		addButton<RedGreenBlueLight>(M::REC_PARAM, M::REC_LIGHT, "FerroPhotoLedButton", C::REC_PARAM, mm2px(Vec(3.6f, 3.6f)), L::REC_PARAM);
-		addButton<OrangeLight>(M::SPLICE_PARAM, M::SPLICE_LIGHT, "FerroPhotoLedButton", C::SPLICE_PARAM, mm2px(Vec(3.6f, 3.6f)), L::SPLICE_PARAM);
+		addButton<WhiteLight>(M::SPLICE_PARAM, M::SPLICE_LIGHT, "FerroPhotoLedButton", C::SPLICE_PARAM, mm2px(Vec(3.6f, 3.6f)), L::SPLICE_PARAM);
 		addButton<WhiteLight>(M::SHIFT_PARAM, M::SHIFT_LIGHT, "FerroPhotoShiftButton", C::SHIFT_PARAM, mm2px(Vec(4.6f, 4.6f)), L::SHIFT_PARAM);
 
 		auto in = [&](int id, Vec p0, Vec p1) {

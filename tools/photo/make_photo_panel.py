@@ -248,4 +248,33 @@ def main():
                       f'<circle cx="{x}" cy="{y}" r="2.3" fill="#ffffff"/>')
     write(f"{OUT}/preview.svg", svg_doc("\n".join(pv), W, H))
 
+    # variantes con las luces como en el original (vídeo): estado -> svg
+    base = [pv[0]] + pv[5 + len(bars["rows"]):]
+    def lerp(c0, c1, t):
+        return "#%02x%02x%02x" % tuple(int(round(c0[i] + (c1[i] - c0[i]) * t)) for i in range(3))
+    def cvcol(x):
+        lo, mid, hi = (0xb0, 0x18, 0x10), (0xff, 0x60, 0x18), (0xff, 0xc8, 0x50)
+        return lerp(lo, mid, x / 0.5) if x < 0.5 else lerp(mid, hi, (x - 0.5) / 0.5)
+    STATES = {
+        "a": dict(arcR="#30ff50", arcL="#ff2a20", cv=0.25, reel="#30e070", splice="#f29cff", btn=False),
+        "b": dict(arcR="#30ff50", arcL="#ffa818", cv=0.6, reel="#30e070", splice="#6ce4ff", btn=True),
+        "c": dict(arcR="#ff9a60", arcL="#b040ff", cv=0.95, reel="#30e070", splice="#50ff8c", btn=False),
+        "d": dict(arcR="#30ff50", arcL="#5080ff", cv=0.0, reel="#30e070", splice="#ffd840", btn=True),
+    }
+    for name, st in STATES.items():
+        v = list(base)
+        v.append(arcs_svg(0, st["arcL"], 0.95))
+        v.append(arcs_svg(1, st["arcR"], 0.95))
+        if st["cv"] > 0.01:
+            op = min(1.0, 0.25 + 0.75 * st["cv"])
+            for y0, y1 in bars["rows"]:
+                v.append(f'<rect x="{bars["x0"]}" y="{y0}" width="{bars["x1"]-bars["x0"]:.2f}" height="{y1-y0:.2f}" rx="0.45" fill="{cvcol(st["cv"])}" fill-opacity="{op:.2f}"/>')
+        v.append(f'<circle cx="{REEL[0]}" cy="{REEL[1]}" r="{REEL_R}" fill="{st["reel"]}"/>')
+        v.append(f'<rect x="{SPLICE_WIN[0]}" y="{SPLICE_WIN[1]}" width="{SPLICE_WIN[2]-SPLICE_WIN[0]:.2f}" height="{SPLICE_WIN[3]-SPLICE_WIN[1]:.2f}" fill="{st["splice"]}"/>')
+        x, y = P["SPLICE_PARAM"]
+        v.append(f'<circle cx="{x}" cy="{y}" r="1.9" fill="{"#ffffff" if st["btn"] else "#4a4a3c"}"/>')
+        x, y = P["REC_PARAM"]
+        v.append(f'<circle cx="{x}" cy="{y}" r="1.9" fill="#4a4a3c"/>')
+        write(f"{OUT}/luces-{name}.svg", svg_doc("\n".join(v), W, H))
+
 main()

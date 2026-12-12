@@ -56,10 +56,12 @@ Right-click the module → **Panel** to switch between the two panels. Cables st
 
 The Classic panel shows the activity windows as lights: the two VARI-SPEED
 arcs (speed side: red stopped, green 1:1, light blue +1 octave, peach −1 octave;
-opposite side: MORPH, red gaps, amber 1:1 overlap, blue time stretch), the
-REEL window (one color per reel, flashes with the clock and blinks in reel
-mode), the SPLICE window (flashes when something is erased), the SPLICE and REC
-buttons and the five CV OUT bars. The Ferro panel shows a waveform display of the
+opposite side: MORPH, amber at 1/1, red for gaps or overlaps, purple at high
+MORPH, blue for time stretch), the REEL window (one color per reel, flashes with
+the clock and blinks in reel mode), the SPLICE window (one color per splice,
+flashes white when something is erased), the SPLICE button (white at the end of
+each gene), the REC button and the CV OUT window (the whole window glows from dim
+red to orange and yellow with the CV level). The Ferro panel shows a waveform display of the
 reel with its splices and playheads.
 
 ## Reels
@@ -138,6 +140,8 @@ Every push to GitHub builds all platforms with GitHub Actions (`.github/workflow
 ### Example patch
 
 [`patches/Ferro Basic.vcv`](https://github.com/inforlk/Metcha-Ferro/raw/main/patches/Ferro%20Basic.vcv) (click to download it, then open it with **File > Open**) contains Metcha Ferro with an example reel of four splices, connected to the Audio module. Pick your own audio device in the AUDIO module.
+
+[`patches/Ferro Lights.vcv`](https://github.com/inforlk/Metcha-Ferro/raw/main/patches/Ferro%20Lights.vcv): the same reel with three slow LFOs (Fundamental) on ORGANIZE, MORPH and VARI-SPEED, to watch every light change by itself.
 
 ## License
 
