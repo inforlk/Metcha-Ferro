@@ -13,7 +13,7 @@ from positions import P, BIG, SMALL, RINGS, REEL, CVBOX, TICKS
 from svgpathtools import parse_path
 
 W, H = 101.6, 128.5
-BG, WHITE, CREAM = "#272a2f", "#e8ecee", "#f2e8bc"
+BG, WHITE, CREAM = "#1d1f23", "#e8ecee", "#f2e8bc"
 OUT = "out"
 os.makedirs(OUT + "/components", exist_ok=True)
 T = json.load(open("traced.json"))
