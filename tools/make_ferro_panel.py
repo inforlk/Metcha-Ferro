@@ -17,22 +17,23 @@ from metcha_letters import text, line, arrow, out, svg_doc, WHITE, BG, DIM
 W, H = 101.6, 128.5            # 20 HP
 COL = [10.0 + i * 16.32 for i in range(6)]
 G5 = [10.0 + i * 20.4 for i in range(5)]
-KNOB_D = {"knobL": 16.6, "knobM": 11.6, "knobS": 10.0}
+# mismos mandos que el panel Classic (res/components/FerroPhotoKnob*.svg, de tools/photo)
+KNOB_SVG = {"knobBig": "FerroPhotoKnobBig", "knobSmall": "FerroPhotoKnobSmall"}
 BTN = 7.0
 DISP = (7.0, 11.2, W - 14.0, 13.6)    # x, y, ancho, alto de la pantalla
 
 # name: (kind, x, y)
 LAYOUT = {
-    "SOS_PARAM":       ("knobM", 14.0, 41.0),
-    "VARI_PARAM":      ("knobL", 50.8, 41.0),
-    "ORGANIZE_PARAM":  ("knobM", 87.6, 41.0),
-    "GENE_PARAM":      ("knobM", 22.0, 63.0),
-    "SLIDE_PARAM":     ("knobM", 50.8, 63.0),
-    "MORPH_PARAM":     ("knobM", 79.6, 63.0),
+    "SOS_PARAM":       ("knobSmall", 14.0, 41.0),
+    "VARI_PARAM":      ("knobBig", 50.8, 41.0),
+    "ORGANIZE_PARAM":  ("knobBig", 87.6, 41.0),
+    "GENE_PARAM":      ("knobBig", 22.0, 63.0),
+    "SLIDE_PARAM":     ("knobBig", 50.8, 63.0),
+    "MORPH_PARAM":     ("knobBig", 79.6, 63.0),
     "REC_PARAM":       ("btn",  COL[0], 79.0),
-    "GENE_ATT_PARAM":  ("knobS", COL[1], 79.0),
-    "VARI_ATT_PARAM":  ("knobS", COL[2], 79.0),
-    "SLIDE_ATT_PARAM": ("knobS", COL[3], 79.0),
+    "GENE_ATT_PARAM":  ("knobSmall", COL[1], 79.0),
+    "VARI_ATT_PARAM":  ("knobSmall", COL[2], 79.0),
+    "SLIDE_ATT_PARAM": ("knobSmall", COL[3], 79.0),
     "SPLICE_PARAM":    ("btn",  COL[4], 79.0),
     "SHIFT_PARAM":     ("btn",  COL[5], 79.0),
 }
@@ -119,11 +120,10 @@ def main():
 
     comp = os.path.join(ROOT, "res", "components")
     knobs = {}
-    names = {"knobL": "FerroKnobLarge", "knobM": "FerroKnobMedium", "knobS": "FerroKnobSmall"}
-    for kind, D in KNOB_D.items():
-        fg, bg = M.knob_svgs(D)
-        write(os.path.join(comp, names[kind] + ".svg"), fg)
-        write(os.path.join(comp, names[kind] + "_bg.svg"), bg)
+    for kind, name in KNOB_SVG.items():
+        fg = open(os.path.join(comp, name + ".svg")).read()
+        bg = open(os.path.join(comp, name + "_bg.svg")).read()
+        D = float(re.search(r'width="([0-9.]+)mm"', fg).group(1))
         knobs[kind] = (fg, bg, D)
     b0, b1 = button_svgs()
     write(os.path.join(comp, "FerroButton_0.svg"), b0)

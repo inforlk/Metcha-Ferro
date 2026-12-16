@@ -1060,7 +1060,6 @@ struct MetchaFerroWidget : ModuleWidget {
 	std::vector<DualButton*> buttons;
 	std::vector<std::pair<PortWidget*, Vec>> ports[2];
 	std::vector<std::pair<PortWidget*, int>> portList;
-	Widget* screws[4];
 	FerroDisplay* display = nullptr;
 	ClassicLights* classic = nullptr;
 
@@ -1088,15 +1087,15 @@ struct MetchaFerroWidget : ModuleWidget {
 			knobs.push_back(k);
 			addParam(k);
 		};
-		knob(M::SOS_PARAM, "FerroPhotoKnobSmall", C::SOS_PARAM, "FerroKnobMedium", L::SOS_PARAM);
-		knob(M::VARI_PARAM, "FerroPhotoKnobBig", C::VARI_PARAM, "FerroKnobLarge", L::VARI_PARAM);
-		knob(M::ORGANIZE_PARAM, "FerroPhotoKnobBig", C::ORGANIZE_PARAM, "FerroKnobMedium", L::ORGANIZE_PARAM);
-		knob(M::GENE_PARAM, "FerroPhotoKnobBig", C::GENE_PARAM, "FerroKnobMedium", L::GENE_PARAM);
-		knob(M::SLIDE_PARAM, "FerroPhotoKnobBig", C::SLIDE_PARAM, "FerroKnobMedium", L::SLIDE_PARAM);
-		knob(M::MORPH_PARAM, "FerroPhotoKnobBig", C::MORPH_PARAM, "FerroKnobMedium", L::MORPH_PARAM);
-		knob(M::GENE_ATT_PARAM, "FerroPhotoKnobSmall", C::GENE_ATT_PARAM, "FerroKnobSmall", L::GENE_ATT_PARAM);
-		knob(M::VARI_ATT_PARAM, "FerroPhotoKnobSmall", C::VARI_ATT_PARAM, "FerroKnobSmall", L::VARI_ATT_PARAM);
-		knob(M::SLIDE_ATT_PARAM, "FerroPhotoKnobSmall", C::SLIDE_ATT_PARAM, "FerroKnobSmall", L::SLIDE_ATT_PARAM);
+		knob(M::SOS_PARAM, "FerroPhotoKnobSmall", C::SOS_PARAM, "FerroPhotoKnobSmall", L::SOS_PARAM);
+		knob(M::VARI_PARAM, "FerroPhotoKnobBig", C::VARI_PARAM, "FerroPhotoKnobBig", L::VARI_PARAM);
+		knob(M::ORGANIZE_PARAM, "FerroPhotoKnobBig", C::ORGANIZE_PARAM, "FerroPhotoKnobBig", L::ORGANIZE_PARAM);
+		knob(M::GENE_PARAM, "FerroPhotoKnobBig", C::GENE_PARAM, "FerroPhotoKnobBig", L::GENE_PARAM);
+		knob(M::SLIDE_PARAM, "FerroPhotoKnobBig", C::SLIDE_PARAM, "FerroPhotoKnobBig", L::SLIDE_PARAM);
+		knob(M::MORPH_PARAM, "FerroPhotoKnobBig", C::MORPH_PARAM, "FerroPhotoKnobBig", L::MORPH_PARAM);
+		knob(M::GENE_ATT_PARAM, "FerroPhotoKnobSmall", C::GENE_ATT_PARAM, "FerroPhotoKnobSmall", L::GENE_ATT_PARAM);
+		knob(M::VARI_ATT_PARAM, "FerroPhotoKnobSmall", C::VARI_ATT_PARAM, "FerroPhotoKnobSmall", L::VARI_ATT_PARAM);
+		knob(M::SLIDE_ATT_PARAM, "FerroPhotoKnobSmall", C::SLIDE_ATT_PARAM, "FerroPhotoKnobSmall", L::SLIDE_ATT_PARAM);
 
 		addButton<RedGreenBlueLight>(M::REC_PARAM, M::REC_LIGHT, "FerroPhotoLedButton", C::REC_PARAM, mm2px(Vec(3.6f, 3.6f)), L::REC_PARAM);
 		addButton<WhiteLight>(M::SPLICE_PARAM, M::SPLICE_LIGHT, "FerroPhotoLedButton", C::SPLICE_PARAM, mm2px(Vec(3.6f, 3.6f)), L::SPLICE_PARAM);
@@ -1132,10 +1131,6 @@ struct MetchaFerroWidget : ModuleWidget {
 		out(M::OUT_L_OUTPUT, C::OUT_L_OUTPUT, L::OUT_L_OUTPUT);
 		out(M::OUT_R_OUTPUT, C::OUT_R_OUTPUT, L::OUT_R_OUTPUT);
 
-		for (int i = 0; i < 4; i++) {
-			screws[i] = createWidget<ScrewBlack>(Vec(0, 0));
-			addChild(screws[i]);
-		}
 		applyStyle(module ? module->panelStyle : 0);
 	}
 
@@ -1166,18 +1161,6 @@ struct MetchaFerroWidget : ModuleWidget {
 		for (auto& p : ports[s]) p.first->box.pos = p.second.minus(p.first->box.size.div(2));
 		display->visible = (s == 1);
 		classic->visible = (s == 0);
-		// tornillos: en el clásico van en los agujeros de la foto
-		Vec sc[4];
-		if (s == 0) {
-			sc[0] = mm2px(Vec(7.26f, 2.75f)); sc[1] = mm2px(Vec(101.6f - 7.26f, 2.75f));
-			sc[2] = mm2px(Vec(7.26f, 128.5f - 2.75f)); sc[3] = mm2px(Vec(101.6f - 7.26f, 128.5f - 2.75f));
-		}
-		else {
-			float sw = RACK_GRID_WIDTH;
-			sc[0] = Vec(sw * 1.5f, sw / 2); sc[1] = Vec(box.size.x - sw * 1.5f, sw / 2);
-			sc[2] = Vec(sw * 1.5f, RACK_GRID_HEIGHT - sw / 2); sc[3] = Vec(box.size.x - sw * 1.5f, RACK_GRID_HEIGHT - sw / 2);
-		}
-		for (int i = 0; i < 4; i++) screws[i]->box.pos = sc[i].minus(screws[i]->box.size.div(2));
 	}
 
 	void step() override {
