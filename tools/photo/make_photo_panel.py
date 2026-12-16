@@ -149,7 +149,7 @@ def panel(lit=False):
     o.append(f'<rect x="86.0" y="116.6" width="11.6" height="1.5" fill="#050506"/>')
     # título
     ML.out.clear()
-    ML.text("FERRO", W / 2, 8.4, 7.6, track=1.2, weight=1.4, fill=WHITE)
+    ML.text("FERRO", W / 2, 7.6, 6.0, track=0.95, weight=1.4, fill=WHITE)
     o += ML.out
     return o
 
