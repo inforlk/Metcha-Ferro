@@ -8,7 +8,7 @@ from shapely.geometry import LineString, box
 from shapely.geometry.polygon import orient
 from shapely.ops import unary_union
 
-WHITE, BG, DIM = "#f4f1ea", "#10141c", "#8a8278"
+WHITE, BG, DIM = "#f4f1ea", "#1d1f23", "#8a8278"
 
 # ------------------------------------------------------------------ letras de trazo
 G = {
