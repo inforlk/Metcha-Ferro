@@ -111,7 +111,9 @@ These are recordings of this plugin, not of any hardware.
 4. Audio examples without Rack: `make demo` writes the WAV files to `demos/`.
 5. CPU benchmark with Rack's compiler flags: `make bench`.
 
-Every push to GitHub builds all platforms with GitHub Actions (`.github/workflows/build-plugin.yml`), and every push to `main` publishes or updates the release `v<plugin.json version>`.
+GitHub Actions (`.github/workflows/build-plugin.yml`) runs engine tests and builds all platforms on pushes to `main` and pull requests without changing any published release. For a test build, open **Actions → Build VCV Rack Plugin → Run workflow** and select `windows` (default) or `all`; the `.vcvplugin` files are available as workflow artifacts.
+
+To publish an approved new version, update `plugin.json`, commit it to `main`, and push a new tag `v<plugin.json version>`. The workflow runs the tests, verifies all four packages, generates release notes from the commit history and publishes a new release. Existing releases are never overwritten.
 
 ## Files
 
