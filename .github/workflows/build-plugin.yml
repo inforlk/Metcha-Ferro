@@ -27,12 +27,53 @@ defaults:
     shell: bash
 
 jobs:
+  preflight:
+    name: Check release before building
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      build: ${{ steps.check.outputs.build }}
+    steps:
+      - uses: actions/checkout@v5
+        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+        with:
+          fetch-depth: 0
+      - name: Check version and existing release
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" != push || "$GITHUB_REF" != refs/tags/v* ]]; then
+            echo "build=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          version=$(jq -er .version plugin.json)
+          slug=$(jq -er .slug plugin.json)
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          test "$GITHUB_REF_NAME" = "v$version"
+          git merge-base --is-ancestor HEAD origin/main
+          if gh api "repos/$GITHUB_REPOSITORY/releases/tags/$GITHUB_REF_NAME" > existing-release.json 2> release-error.txt; then
+            if ! jq -e --arg prefix "$slug-$version-" '(.draft == false) and ([.assets[] | select(.size > 0) | .name] as $names | ["win-x64","lin-x64","mac-x64","mac-arm64"] | all(. as $p | $names | index($prefix + $p + ".vcvplugin") != null))' existing-release.json >/dev/null; then
+              echo "::error::Existing release is incomplete; manual review required."
+              exit 1
+            fi
+            echo "Release already published; skipping tests and builds."
+            echo "build=false" >> "$GITHUB_OUTPUT"
+          elif grep -Fq 'HTTP 404' release-error.txt; then
+            echo "build=true" >> "$GITHUB_OUTPUT"
+          else
+            cat release-error.txt >&2
+            exit 1
+          fi
+
   test:
+    needs: preflight
+    if: needs.preflight.outputs.build == 'true'
     name: Engine tests
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Run DSP tests
         run: |
           mkdir -p build
@@ -52,14 +93,14 @@ jobs:
       matrix:
         platform: ${{ fromJSON(github.event_name == 'workflow_dispatch' && inputs.platform == 'windows' && '["win-x64"]' || '["win-x64","lin-x64"]') }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Build plugin
         run: |
           export PLUGIN_DIR=$GITHUB_WORKSPACE
           pushd ${{ env.rack-plugin-toolchain-dir }}
           make plugin-build-${{ matrix.platform }}
       - name: Upload artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           path: ${{ env.rack-plugin-toolchain-dir }}/plugin-build
           name: ${{ matrix.platform }}
@@ -76,7 +117,7 @@ jobs:
       matrix:
         platform: [x64, arm64]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Get Rack-SDK
         run: |
           pushd $HOME
@@ -91,7 +132,7 @@ jobs:
           make dep
           make dist
       - name: Upload artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           path: dist/*.vcvplugin
           name: mac-${{ matrix.platform }}
@@ -112,7 +153,7 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           fetch-depth: 0
       - name: Validate release tag and source
@@ -125,7 +166,7 @@ jobs:
             echo "::error::Release already exists; choose a new version."
             exit 1
           fi
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v5
         with:
           path: _artifacts
       - name: Verify all four packages
