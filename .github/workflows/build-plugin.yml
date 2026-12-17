@@ -1,6 +1,5 @@
-# Compila Metcha Ferro para Windows, Linux y macOS (Intel y Apple Silicon)
-# con el toolchain de la comunidad de VCV. Los .vcvplugin quedan como
-# artefactos de cada ejecución (pestaña Actions).
+# Build and test without publishing on main, PRs or manual runs.
+# Publish only by pushing a new version tag that matches plugin.json.
 name: Build VCV Rack Plugin
 on:
   push:
@@ -8,6 +7,16 @@ on:
     tags: ["v*"]
   pull_request:
   workflow_dispatch:
+    inputs:
+      platform:
+        description: Test build platforms (no release is published)
+        type: choice
+        options: [windows, all]
+        default: windows
+        required: true
+
+permissions:
+  contents: read
 
 env:
   rack-sdk-version: 2.6.6
@@ -18,7 +27,21 @@ defaults:
     shell: bash
 
 jobs:
+  test:
+    name: Engine tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run DSP tests
+        run: |
+          mkdir -p build
+          g++ -std=c++11 -O2 -D_GLIBCXX_ASSERTIONS tests/test_ferro.cpp -o build/dsp-tests -lm
+          ./build/dsp-tests
+
   build:
+    needs: test
+    timeout-minutes: 30
     name: ${{ matrix.platform }}
     runs-on: ubuntu-latest
     container:
@@ -27,7 +50,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        platform: [win-x64, lin-x64]
+        platform: ${{ fromJSON(github.event_name == 'workflow_dispatch' && inputs.platform == 'windows' && '["win-x64"]' || '["win-x64","lin-x64"]') }}
     steps:
       - uses: actions/checkout@v4
       - name: Build plugin
@@ -40,8 +63,12 @@ jobs:
         with:
           path: ${{ env.rack-plugin-toolchain-dir }}/plugin-build
           name: ${{ matrix.platform }}
+          if-no-files-found: error
 
   build-mac:
+    if: github.event_name != 'workflow_dispatch' || inputs.platform == 'all'
+    needs: test
+    timeout-minutes: 30
     name: mac-${{ matrix.platform }}
     runs-on: macos-15-intel
     strategy:
@@ -68,53 +95,68 @@ jobs:
         with:
           path: dist/*.vcvplugin
           name: mac-${{ matrix.platform }}
+          if-no-files-found: error
 
-  # Cada push a main (o una etiqueta vX.Y.Z) publica o actualiza la Release
-  # v<versión de plugin.json> con los .vcvplugin de todos los sistemas.
-  # GitHub añade el código fuente (zip y tar.gz) automáticamente.
+  # Only an explicitly pushed version tag may publish. Existing releases are never replaced.
   publish:
-    name: Publish release
-    if: ${{ always() && github.event_name == 'push' && needs.build.result == 'success' && needs.build-mac.result == 'success' }}
-    needs: [build, build-mac]
+    name: Publish new release
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    needs: [test, build, build-mac]
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       contents: write
+    concurrency:
+      group: release-${{ github.ref }}
+      cancel-in-progress: false
+    env:
+      GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
-      - name: Read plugin version
-        id: version
-        run: echo "version=$(jq -r .version plugin.json)" >> "$GITHUB_OUTPUT"
+        with:
+          fetch-depth: 0
+      - name: Validate release tag and source
+        run: |
+          version=$(jq -er .version plugin.json)
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          test "$GITHUB_REF_NAME" = "v$version"
+          git merge-base --is-ancestor HEAD origin/main
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            echo "::error::Release already exists; choose a new version."
+            exit 1
+          fi
       - uses: actions/download-artifact@v4
         with:
           path: _artifacts
-      - name: Collect plugin packages
+      - name: Verify all four packages
         run: |
+          version=$(jq -er .version plugin.json)
+          slug=$(jq -er .slug plugin.json)
           mkdir -p release
-          find _artifacts -name '*.vcvplugin' -exec cp {} release/ \;
-          cd release
-          ls -la
-      # La etiqueta v<versión> se mueve siempre a este commit, para que el
-      # "Source code (zip/tar.gz)" de la release coincida con los .vcvplugin.
-      - name: Move version tag to this commit
+          for platform in win-x64 lin-x64 mac-x64 mac-arm64; do
+            expected="$slug-$version-$platform.vcvplugin"
+            mapfile -t matches < <(find "_artifacts/$platform" -type f -name "$expected")
+            test "${#matches[@]}" -eq 1
+            test -s "${matches[0]}"
+            cp "${matches[0]}" "release/$expected"
+          done
+      - name: Generate release notes
         run: |
-          git tag -f v${{ steps.version.outputs.version }} ${{ github.sha }}
-          git push -f origin refs/tags/v${{ steps.version.outputs.version }}
-      - name: Create release
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: v${{ steps.version.outputs.version }}
-          target_commitish: ${{ github.sha }}
-          name: Metcha Ferro v${{ steps.version.outputs.version }}
-          body: |
-            Metcha Ferro for VCV Rack 2: stereo tape and microsound music computer (reels, splices, vari-speed, genes, morph, sound on sound).
-
-            Download the `.vcvplugin` for your system, copy it into the `plugins-<os>-<cpu>` folder of your Rack user folder (Help → Open user folder) and restart Rack.
-
-            - Windows: `MetchaFerro-*-win-x64.vcvplugin`
-            - Linux: `MetchaFerro-*-lin-x64.vcvplugin`
-            - macOS Apple Silicon: `MetchaFerro-*-mac-arm64.vcvplugin`
-            - macOS Intel: `MetchaFerro-*-mac-x64.vcvplugin`
-
-            The source code is attached below as zip and tar.gz.
-          files: release/*.vcvplugin
-          fail_on_unmatched_files: false
+          previous=$(gh release view --json tagName --jq .tagName 2>/dev/null || true)
+          {
+            echo "## What's changed"
+            echo
+            if [ -n "$previous" ] && git rev-parse --verify "refs/tags/$previous" >/dev/null 2>&1; then
+              git log --no-merges --format='- %s' "refs/tags/$previous..HEAD"
+            else
+              git log --no-merges --format='- %s' -20 HEAD
+            fi
+            echo
+            echo "## Installation"
+            echo
+            echo 'Download the .vcvplugin for your system (Windows x64, Linux x64, macOS Intel or Apple Silicon), copy it into the plugins-<os>-<cpu> directory of your Rack user folder (Help → Open user folder), and restart Rack.'
+          } > release-notes.md
+      - name: Publish release
+        run: |
+          gh release create "$GITHUB_REF_NAME" release/*.vcvplugin \
+            --verify-tag --title "Metcha Ferro $GITHUB_REF_NAME" --notes-file release-notes.md
